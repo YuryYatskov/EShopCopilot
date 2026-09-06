@@ -1,6 +1,43 @@
 @ApiService_HostAddress = http://localhost:5367
 
-GET {{ApiService_HostAddress}}/weatherforecast/
+### Get all products
+GET {{ApiService_HostAddress}}/api/products
 Accept: application/json
 
 ###
+
+### Get a product by ID
+GET {{ApiService_HostAddress}}/api/products/1
+Accept: application/json
+
+###
+
+### Create a product
+POST {{ApiService_HostAddress}}/api/products
+Content-Type: application/json
+
+{
+  "name": "Voyager Portable SSD",
+  "description": "1 TB USB-C portable solid-state drive with transfer speeds up to 1,050 MB/s.",
+  "price": 119.99,
+  "imageUrl": "https://images.example.com/products/voyager-ssd.jpg"
+}
+
+###
+
+### Update a product
+PUT {{ApiService_HostAddress}}/api/products/1
+Content-Type: application/json
+
+{
+  "name": "Aurora Wireless Headphones Pro",
+  "description": "Premium noise-cancelling over-ear headphones with spatial audio and 40 hours of battery life.",
+  "price": 159.99,
+  "imageUrl": "https://images.example.com/products/aurora-headphones-pro.jpg"
+}
+
+###
+
+### Delete a product
+DELETE {{ApiService_HostAddress}}/api/products/5
+Accept: application/json
