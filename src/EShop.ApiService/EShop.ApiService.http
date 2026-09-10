@@ -41,3 +41,75 @@ Content-Type: application/json
 ### Delete a product
 DELETE {{ApiService_HostAddress}}/api/products/5
 Accept: application/json
+
+###
+
+### Get all orders
+GET {{ApiService_HostAddress}}/api/orders
+Accept: application/json
+
+###
+
+### Get an order by ID
+GET {{ApiService_HostAddress}}/api/orders/1
+Accept: application/json
+
+###
+
+### Create an order
+POST {{ApiService_HostAddress}}/api/orders
+Content-Type: application/json
+
+{
+  "customerName": "Taylor Smith",
+  "totalAmount": 249.99,
+  "status": "Pending",
+  "createdAt": "2026-01-17T10:30:00Z",
+  "items": [
+    {
+      "productId": 3,
+      "productName": "Orbit Smartwatch",
+      "quantity": 1,
+      "unitPrice": 199.00
+    },
+    {
+      "productId": 2,
+      "productName": "Nimbus Mechanical Keyboard",
+      "quantity": 1,
+      "unitPrice": 50.99
+    }
+  ]
+}
+
+###
+
+### Update an order
+PUT {{ApiService_HostAddress}}/api/orders/1
+Content-Type: application/json
+
+{
+  "customerName": "Alex Johnson",
+  "totalAmount": 229.99,
+  "status": "Shipped",
+  "createdAt": "2026-01-15T00:00:00Z",
+  "items": [
+    {
+      "productId": 1,
+      "productName": "Aurora Wireless Headphones",
+      "quantity": 1,
+      "unitPrice": 129.99
+    },
+    {
+      "productId": 2,
+      "productName": "Nimbus Mechanical Keyboard",
+      "quantity": 1,
+      "unitPrice": 100.00
+    }
+  ]
+}
+
+###
+
+### Delete an order
+DELETE {{ApiService_HostAddress}}/api/orders/2
+Accept: application/json
