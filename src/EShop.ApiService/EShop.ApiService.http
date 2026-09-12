@@ -113,3 +113,48 @@ Content-Type: application/json
 ### Delete an order
 DELETE {{ApiService_HostAddress}}/api/orders/2
 Accept: application/json
+
+###
+
+### Get cart
+GET {{ApiService_HostAddress}}/api/carts/demo-cart
+Accept: application/json
+
+###
+
+### Add product to cart
+POST {{ApiService_HostAddress}}/api/carts/demo-cart/items
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "quantity": 2
+}
+
+###
+
+### Update cart item quantity
+PUT {{ApiService_HostAddress}}/api/carts/demo-cart/items/1
+Content-Type: application/json
+
+{
+  "quantity": 3
+}
+
+###
+
+### Remove product from cart
+DELETE {{ApiService_HostAddress}}/api/carts/demo-cart/items/1
+Accept: application/json
+
+###
+
+### Checkout cart
+POST {{ApiService_HostAddress}}/api/carts/demo-cart/checkout
+Content-Type: application/json
+
+{
+  "customerName": "Taylor Smith",
+  "email": "taylor@example.com",
+  "shippingAddress": "1 Main Street, Kyiv"
+}

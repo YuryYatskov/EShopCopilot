@@ -121,6 +121,8 @@ public sealed class OrderService
         {
             Id = order.Id,
             CustomerName = order.CustomerName,
+            Email = order.Email,
+            ShippingAddress = order.ShippingAddress,
             TotalAmount = order.TotalAmount,
             Status = order.Status,
             CreatedAt = order.CreatedAt,

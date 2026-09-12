@@ -11,14 +11,14 @@ public static class OrderEndpoints
             .WithTags("Orders");
 
         orders.MapGet("/", (OrderService service) =>
-            Results.Ok(service.GetAll()));
+            Results.Ok(service.GetAll().Select(ToPublicOrder)));
 
         orders.MapGet("/{id:int}", (int id, OrderService service) =>
         {
             var order = service.GetById(id);
             return order is null
                 ? Results.NotFound()
-                : Results.Ok(order);
+                : Results.Ok(ToPublicOrder(order));
         });
 
         orders.MapPost("/", (Order order, OrderService service) =>
@@ -40,4 +40,14 @@ public static class OrderEndpoints
 
         return app;
     }
+
+    private static object ToPublicOrder(Order order) =>
+        new
+        {
+            order.Id,
+            order.TotalAmount,
+            order.Status,
+            order.CreatedAt,
+            order.Items
+        };
 }

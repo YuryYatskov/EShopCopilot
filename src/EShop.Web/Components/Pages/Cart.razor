@@ -1,0 +1,165 @@
+@page "/cart"
+@rendermode InteractiveServer
+
+<PageTitle>Кошик</PageTitle>
+
+<h1>Кошик</h1>
+
+@if (!string.IsNullOrEmpty(_error))
+{
+    <div class="alert alert-danger">@_error</div>
+}
+
+@if (!_initialized)
+{
+    <p><em>Завантаження...</em></p>
+}
+else if (_order is not null)
+{
+    <div class="alert alert-success">
+        Замовлення №@_order.Id успішно оформлено на суму @_order.TotalAmount.ToString("C").
+    </div>
+    <a class="btn btn-primary" href="/products">Продовжити покупки</a>
+}
+else if (CartState.Cart.Items.Count == 0)
+{
+    <p>Кошик порожній.</p>
+    <a class="btn btn-primary" href="/products">Переглянути товари</a>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Товар</th>
+                    <th>Ціна</th>
+                    <th>Кількість</th>
+                    <th>Сума</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in CartState.Cart.Items)
+                {
+                    <tr>
+                        <td>@item.ProductName</td>
+                        <td>@item.UnitPrice.ToString("C")</td>
+                        <td>
+                            <input class="form-control" style="max-width: 90px" type="number" min="1"
+                                   value="@item.Quantity" @onchange="args => UpdateQuantityAsync(item.ProductId, args)" />
+                        </td>
+                        <td>@((item.UnitPrice * item.Quantity).ToString("C"))</td>
+                        <td>
+                            <button class="btn btn-outline-danger" @onclick="() => RemoveAsync(item.ProductId)">Видалити</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <p class="fs-5 text-end">Разом: <strong>@CartState.Cart.TotalAmount.ToString("C")</strong></p>
+
+    <EditForm Model="_checkout" OnValidSubmit="CheckoutAsync" class="mt-4">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+        <div class="mb-3">
+            <label class="form-label" for="customer-name">Ім'я</label>
+            <InputText id="customer-name" class="form-control" @bind-Value="_checkout.CustomerName" />
+            <ValidationMessage For="() => _checkout.CustomerName" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="email">Email</label>
+            <InputText id="email" class="form-control" @bind-Value="_checkout.Email" />
+            <ValidationMessage For="() => _checkout.Email" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="shipping-address">Адреса доставки</label>
+            <InputTextArea id="shipping-address" class="form-control" @bind-Value="_checkout.ShippingAddress" />
+            <ValidationMessage For="() => _checkout.ShippingAddress" />
+        </div>
+        <button class="btn btn-success" type="submit" disabled="@_busy">Оформити замовлення</button>
+    </EditForm>
+}
+
+@code {
+    [Inject] private CartState CartState { get; set; } = null!;
+    [Inject] private ShopApiClient ApiClient { get; set; } = null!;
+
+    private readonly CheckoutRequest _checkout = new();
+    private OrderDto? _order;
+    private string? _error;
+    private bool _initialized;
+    private bool _busy;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            await CartState.InitializeAsync();
+            _initialized = true;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JSException)
+        {
+            _error = "Не вдалося завантажити кошик.";
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task UpdateQuantityAsync(int productId, ChangeEventArgs args)
+    {
+        if (!int.TryParse(args.Value?.ToString(), out var quantity) || quantity <= 0)
+        {
+            _error = "Кількість має бути додатним числом.";
+            return;
+        }
+
+        try
+        {
+            await CartState.UpdateAsync(productId, quantity);
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Не вдалося оновити кількість.";
+        }
+    }
+
+    private async Task RemoveAsync(int productId)
+    {
+        try
+        {
+            await CartState.RemoveAsync(productId);
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Не вдалося видалити товар.";
+        }
+    }
+
+    private async Task CheckoutAsync()
+    {
+        _busy = true;
+        _error = null;
+
+        try
+        {
+            _order = await ApiClient.CheckoutAsync(CartState.Cart.CartId, _checkout);
+            CartState.Clear();
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Не вдалося оформити замовлення. Можливо, кошик уже порожній.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
