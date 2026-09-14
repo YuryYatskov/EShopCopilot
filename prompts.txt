@@ -62,3 +62,15 @@ Please outline:
 Shopping Cart Accept Plan - Autopilot Prompt
 prompt:
 I've accepted the "Shopping Cart Feature — Implementation Plan" in the plan.md file. Please proceed and implement the plan with auto-pilot mode.
+
+8
+Customer Domain Business Logic Prompt with Skills
+backend prompt:
+/minimal-api-feature create the "Customer" feature
+
+frontend prompt:
+Use the blazor-crud-component skill to create a Blazor UI for the @Customer.cs domain
+or
+/blazor-crud-component create a Blazor UI for the @EShopCopilot.ApiService\Models\Customer.cs domain
+
+-- make it autopilot and develop this, enable all permissions

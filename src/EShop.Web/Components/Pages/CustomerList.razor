@@ -1,0 +1,167 @@
+@page "/customers"
+@rendermode InteractiveServer
+@inject CustomerApiClient ApiClient
+
+<PageTitle>Клієнти</PageTitle>
+
+<h1>Клієнти</h1>
+
+@if (!string.IsNullOrEmpty(_error))
+{
+    <div class="alert alert-danger">@_error</div>
+}
+
+<EditForm Model="_editingCustomer" OnValidSubmit="SaveAsync" class="mb-4">
+    <div class="row g-3">
+        <div class="col-md-3">
+            <label class="form-label" for="firstName">Ім'я</label>
+            <InputText id="firstName" class="form-control" @bind-Value="_editingCustomer.FirstName" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="lastName">Прізвище</label>
+            <InputText id="lastName" class="form-control" @bind-Value="_editingCustomer.LastName" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="email">Email</label>
+            <InputText id="email" type="email" class="form-control" @bind-Value="_editingCustomer.Email" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="phone">Телефон</label>
+            <InputText id="phone" class="form-control" @bind-Value="_editingCustomer.PhoneNumber" />
+        </div>
+        <div class="col-md-9">
+            <label class="form-label" for="address">Адреса</label>
+            <InputText id="address" class="form-control" @bind-Value="_editingCustomer.Address" />
+        </div>
+        <div class="col-md-3 d-flex align-items-end gap-2">
+            <button class="btn btn-primary" type="submit" disabled="@_isBusy">
+                @(_editingCustomer.Id == Guid.Empty ? "Додати" : "Зберегти")
+            </button>
+            @if (_editingCustomer.Id != Guid.Empty)
+            {
+                <button class="btn btn-secondary" type="button" @onclick="ResetForm">Скасувати</button>
+            }
+        </div>
+    </div>
+</EditForm>
+
+@if (_customers is null)
+{
+    <p><em>Завантаження...</em></p>
+}
+else if (_customers.Length == 0)
+{
+    <p>Клієнтів ще немає.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Ім'я</th>
+                <th>Email</th>
+                <th>Телефон</th>
+                <th>Адреса</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var customer in _customers)
+            {
+                <tr>
+                    <td>@customer.FirstName @customer.LastName</td>
+                    <td>@customer.Email</td>
+                    <td>@customer.PhoneNumber</td>
+                    <td>@customer.Address</td>
+                    <td class="text-nowrap">
+                        <button class="btn btn-sm btn-outline-primary me-2" @onclick="() => Edit(customer)">Редагувати</button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(customer.Id)">Видалити</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private CustomerDto[]? _customers;
+    private CustomerDto _editingCustomer = new();
+    private string? _error;
+    private bool _isBusy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _customers = await ApiClient.GetAllAsync();
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Не вдалося завантажити клієнтів.";
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        _isBusy = true;
+        _error = null;
+
+        try
+        {
+            if (_editingCustomer.Id == Guid.Empty)
+            {
+                await ApiClient.CreateAsync(_editingCustomer);
+            }
+            else
+            {
+                await ApiClient.UpdateAsync(_editingCustomer.Id, _editingCustomer);
+            }
+
+            ResetForm();
+            await LoadAsync();
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Не вдалося зберегти клієнта.";
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task DeleteAsync(Guid id)
+    {
+        _error = null;
+
+        try
+        {
+            await ApiClient.DeleteAsync(id);
+            await LoadAsync();
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Не вдалося видалити клієнта.";
+        }
+    }
+
+    private void Edit(CustomerDto customer)
+    {
+        _editingCustomer = new CustomerDto
+        {
+            Id = customer.Id,
+            FirstName = customer.FirstName,
+            LastName = customer.LastName,
+            Email = customer.Email,
+            PhoneNumber = customer.PhoneNumber,
+            Address = customer.Address
+        };
+    }
+
+    private void ResetForm() => _editingCustomer = new();
+}

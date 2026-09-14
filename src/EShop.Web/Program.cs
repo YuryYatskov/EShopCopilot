@@ -1,6 +1,7 @@
 using EShop.Web;
 using EShop.Web.Components;
 using EShop.Web.Api;
+using EShop.Web.Clients;
 using EShop.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,6 +15,8 @@ builder.Services.AddRazorComponents()
 
 builder.Services.AddOutputCache();
 builder.Services.AddHttpClient<ShopApiClient>(client =>
+    client.BaseAddress = new Uri("https+http://apiservice"));
+builder.Services.AddHttpClient<CustomerApiClient>(client =>
     client.BaseAddress = new Uri("https+http://apiservice"));
 builder.Services.AddScoped<CartState>();
 
