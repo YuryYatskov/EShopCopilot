@@ -1,160 +1,134 @@
 @ApiService_HostAddress = http://localhost:5367
 
-### Get all products
-GET {{ApiService_HostAddress}}/api/products
+# Use a new cart id for each run if a previous run was interrupted.
+@CartId = http-workflow-cart-20260915
+@EmptyCartId = http-workflow-empty-cart-20260915
+@ProductId = 1
+@Quantity = 2
+
+###############################################################################
+# Three-step integration workflow
+# 1. Cart: create an empty cart through GET /api/carts/{cartId}.
+# 2. Cart: add the product and verify the cart projection.
+# 3. Checkout/Orders: create an order, then verify the cart was cleared.
+#
+# This file uses named requests and variables supported by common .http clients.
+# Expected statuses are recorded as comments because this repository does not
+# define a portable assertion/response-script format for .http files.
+###############################################################################
+
+### 1. Create an empty cart (expected: 200 OK)
+# GET is the available create-or-read operation; there is no POST /api/carts.
+# Expected response fields: cartId == {{CartId}}, items == [].
+# @name createCart
+GET {{ApiService_HostAddress}}/api/carts/{{CartId}}
 Accept: application/json
 
 ###
 
-### Get a product by ID
-GET {{ApiService_HostAddress}}/api/products/1
+### 1a. Verify the product used by the workflow (expected: 200 OK)
+# @name getWorkflowProduct
+GET {{ApiService_HostAddress}}/api/products/{{ProductId}}
 Accept: application/json
 
 ###
 
-### Create a product
-POST {{ApiService_HostAddress}}/api/products
+### 2. Add a product to the cart (expected: 200 OK)
+# @name addProductToCart
+POST {{ApiService_HostAddress}}/api/carts/{{CartId}}/items
 Content-Type: application/json
 
 {
-  "name": "Voyager Portable SSD",
-  "description": "1 TB USB-C portable solid-state drive with transfer speeds up to 1,050 MB/s.",
-  "price": 119.99,
-  "imageUrl": "https://images.example.com/products/voyager-ssd.jpg"
+  "productId": {{ProductId}},
+  "quantity": {{Quantity}}
 }
 
 ###
 
-### Update a product
-PUT {{ApiService_HostAddress}}/api/products/1
-Content-Type: application/json
-
-{
-  "name": "Aurora Wireless Headphones Pro",
-  "description": "Premium noise-cancelling over-ear headphones with spatial audio and 40 hours of battery life.",
-  "price": 159.99,
-  "imageUrl": "https://images.example.com/products/aurora-headphones-pro.jpg"
-}
-
-###
-
-### Delete a product
-DELETE {{ApiService_HostAddress}}/api/products/5
+### 2a. Verify the cart contains the added product (expected: 200 OK)
+# Expected response fields: cartId == {{CartId}}, one item with productId ==
+# {{ProductId}}, quantity == {{Quantity}}, totalQuantity == {{Quantity}}.
+# @name getCartAfterAdd
+GET {{ApiService_HostAddress}}/api/carts/{{CartId}}
 Accept: application/json
 
 ###
 
-### Get all orders
+### 3. Checkout the cart and create an order (expected: 201 Created)
+# @name checkoutCart
+POST {{ApiService_HostAddress}}/api/carts/{{CartId}}/checkout
+Content-Type: application/json
+
+{
+  "customerName": "Integration Test Customer",
+  "email": "integration-test@example.com",
+  "shippingAddress": "1 Integration Street, Kyiv"
+}
+
+###
+
+### 3a. Verify the order projection after checkout (expected: 200 OK)
+# The latest order must have status "Pending", one item for {{ProductId}},
+# quantity {{Quantity}}, and totalAmount 259.98.
+# @name getOrdersAfterCheckout
 GET {{ApiService_HostAddress}}/api/orders
 Accept: application/json
 
 ###
 
-### Get an order by ID
-GET {{ApiService_HostAddress}}/api/orders/1
+### 3b. Verify checkout cleared the cart (expected: 200 OK, empty items)
+# The service creates a new empty cart when this id is read after checkout.
+# Expected response fields: cartId == {{CartId}}, items == [], totalQuantity == 0,
+# totalAmount == 0.
+# @name verifyCartCleared
+GET {{ApiService_HostAddress}}/api/carts/{{CartId}}
 Accept: application/json
 
-###
+###############################################################################
+# Negative-path integration checks
+###############################################################################
 
-### Create an order
-POST {{ApiService_HostAddress}}/api/orders
+### Invalid product id must not add an item (expected: 404 Not Found)
+# @name addMissingProductToCart
+POST {{ApiService_HostAddress}}/api/carts/{{EmptyCartId}}/items
 Content-Type: application/json
 
 {
-  "customerName": "Taylor Smith",
-  "totalAmount": 249.99,
-  "status": "Pending",
-  "createdAt": "2026-01-17T10:30:00Z",
-  "items": [
-    {
-      "productId": 3,
-      "productName": "Orbit Smartwatch",
-      "quantity": 1,
-      "unitPrice": 199.00
-    },
-    {
-      "productId": 2,
-      "productName": "Nimbus Mechanical Keyboard",
-      "quantity": 1,
-      "unitPrice": 50.99
-    }
-  ]
+  "productId": 999999,
+  "quantity": 1
 }
 
 ###
 
-### Update an order
-PUT {{ApiService_HostAddress}}/api/orders/1
+### Checkout of an empty cart must be rejected (expected: 409 Conflict)
+# @name checkoutEmptyCart
+POST {{ApiService_HostAddress}}/api/carts/{{EmptyCartId}}/checkout
 Content-Type: application/json
 
 {
-  "customerName": "Alex Johnson",
-  "totalAmount": 229.99,
-  "status": "Shipped",
-  "createdAt": "2026-01-15T00:00:00Z",
-  "items": [
-    {
-      "productId": 1,
-      "productName": "Aurora Wireless Headphones",
-      "quantity": 1,
-      "unitPrice": 129.99
-    },
-    {
-      "productId": 2,
-      "productName": "Nimbus Mechanical Keyboard",
-      "quantity": 1,
-      "unitPrice": 100.00
-    }
-  ]
+  "customerName": "Integration Test Customer",
+  "email": "integration-test@example.com",
+  "shippingAddress": "1 Integration Street, Kyiv"
 }
 
 ###
 
-### Delete an order
-DELETE {{ApiService_HostAddress}}/api/orders/2
+### Invalid checkout payload must be rejected (expected: 400 Bad Request)
+# @name checkoutWithInvalidPayload
+POST {{ApiService_HostAddress}}/api/carts/{{EmptyCartId}}/checkout
+Content-Type: application/json
+
+{
+  "customerName": "",
+  "email": "not-an-email",
+  "shippingAddress": ""
+}
+
+###############################################################################
+# Optional teardown for an interrupted happy-path run
+###############################################################################
+
+### Remove the workflow product if checkout was not reached (expected: 204 or 404)
+# @name teardownWorkflowCartItem
+DELETE {{ApiService_HostAddress}}/api/carts/{{CartId}}/items/{{ProductId}}
 Accept: application/json
-
-###
-
-### Get cart
-GET {{ApiService_HostAddress}}/api/carts/demo-cart
-Accept: application/json
-
-###
-
-### Add product to cart
-POST {{ApiService_HostAddress}}/api/carts/demo-cart/items
-Content-Type: application/json
-
-{
-  "productId": 1,
-  "quantity": 2
-}
-
-###
-
-### Update cart item quantity
-PUT {{ApiService_HostAddress}}/api/carts/demo-cart/items/1
-Content-Type: application/json
-
-{
-  "quantity": 3
-}
-
-###
-
-### Remove product from cart
-DELETE {{ApiService_HostAddress}}/api/carts/demo-cart/items/1
-Accept: application/json
-
-###
-
-### Checkout cart
-POST {{ApiService_HostAddress}}/api/carts/demo-cart/checkout
-Content-Type: application/json
-
-{
-  "customerName": "Taylor Smith",
-  "email": "taylor@example.com",
-  "shippingAddress": "1 Main Street, Kyiv"
-}
