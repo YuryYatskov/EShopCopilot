@@ -74,3 +74,35 @@ or
 /blazor-crud-component create a Blazor UI for the @EShopCopilot.ApiService\Models\Customer.cs domain
 
 -- make it autopilot and develop this, enable all permissions
+
+9
+Create The Enterprise .NET Architect Agent
+
+Create with Copilot
+
+Describe your Agent:
+
+The Enterprise .NET Architect Agent
+A senior-level architectural guardrail specializing in .NET distributed systems, clean architecture boundaries, and high-performance patterns. This agent treats your code with enterprise rigidity, ensuring business rules do not bleed into transport layers
+
+What should it do? 
+Analyze proposed code updates for structural anti-patterns (e.g., tight coupling, missing async/await safety, violation of single-responsibility principles). It ensures Minimal APIs stay thin and routes all operational logic to the appropriate underlying services.
+
+When should it be used? 
+Before making major changes to core domain logic, when refactoring complex state transitions like the ShoppingCart checkout sequence, or during local code-review passes.
+
+--
+see agent
+.github/agents/dotnet-arch-guardian.agent.md
+
+10
+Testing Custom Dotnet Architect Agent
+
+/agent
+● Selected custom agent: dotnet-architect
+
+prompt: (correct the @ locations)
+review the interaction between @CartEndpoints.cs and @CartService.cs. Are we leaking business rules into the HTTP layer?
+
+prompt2:
+Using the /agent dotnet-architect profile, review the interaction between @CartEndpoints.cs and @CartService.cs. Are we leaking business rules into the HTTP layer?
